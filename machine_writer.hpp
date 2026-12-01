@@ -6,7 +6,7 @@
 #include "asm2mc.hpp"
 
 // アセンブリの.reserve指令と.stack指令に書いた内容
-// どちらも実行ファイルが領域に必要とする大きさを表し，実行ファイルのヘッダに書く
+// どちらもプロセスが領域に必要とする大きさを表し，実行ファイルのヘッダに書く
 typedef struct {
     bool has_reserve;            // .reserveを書いたか
     std::uint32_t reserve_size;  // 命令列の直後に確保する範囲のバイト数(.reserveの値)
