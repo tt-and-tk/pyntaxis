@@ -165,7 +165,8 @@ public:
         const std::uint64_t code_size = static_cast<std::uint64_t>(instruction_num) * this->INSTRUCTION_SIZE;  // 命令列のバイト数
         const std::uint64_t stack_size = region_directives.has_stack ? region_directives.stack_size : this->DEFAULT_STACK_SIZE;  // 確かめるスタックの量
         if (code_size + region_directives.reserve_size + stack_size > this->CODE_RESERVE_STACK_MAX_SIZE) {
-            // 合計が上限を超えたことを伝える(メッセージの文言は，コンパイラが同じ検査で出すメッセージと揃える)
+            // 合計が上限を超えたことを伝える
+            // (コンパイラも同じ検査で"exceed area for executable"と出すため，メッセージの文言を揃える)
             throw "asm syntax error: instructions (" + std::to_string(code_size) + " bytes), reserved area ("
                   + std::to_string(region_directives.reserve_size) + " bytes) and stack (" + std::to_string(stack_size)
                   + " bytes) exceed area for executable (" + std::to_string(this->CODE_RESERVE_STACK_MAX_SIZE) + " bytes)";
