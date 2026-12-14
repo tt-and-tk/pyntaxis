@@ -7,7 +7,7 @@
 
 // 命令に与えられる引数の種類
 enum class arg_t {
-    REGISTER,    // レジスタの番地
+    REGISTER,    // レジスタ番号
     RAW_DATA,    // イミディエイトデータ (イミディエイトデータの使用フラグも含む)
     FUNC_NAME,   // 関数名
     LABEL,       // 局所ラベル名 (jmpは絶対PC，F系は相対オフセットに解決される)
@@ -18,9 +18,9 @@ enum class arg_t {
 // 機械語の引数を格納するフィールド
 enum class field_t {
     MASK,        // マスク(4bit)
-    RS1,         // 演算に使用するレジスタの番地ひとつめ(6bit)
-    RS2,         // 演算に使用するレジスタの番地ふたつめ(6bit)
-    RD,          // 演算結果を出力するレジスタの番地(6bit)
+    RS1,         // 演算に使用するレジスタ番号ひとつめ(6bit)
+    RS2,         // 演算に使用するレジスタ番号ふたつめ(6bit)
+    RD,          // 演算結果を出力するレジスタ番号(6bit)
     IMM,         // 即値使用フラグ(1bit)とイミディエイトデータ(32bit)
 };
 
@@ -60,7 +60,7 @@ const std::map<std::string, command_t> commands = {
                {{arg_t::REGISTER, arg_t::REGISTER, arg_t::REGISTER                             }}}},
     {"mul"  , {1, 0x07, {field_t::RS1, field_t::RS2, field_t::RD},
                {{arg_t::REGISTER, arg_t::REGISTER, arg_t::REGISTER                             }}}},
-    // 商のみ必要なら即値を省略し，余りも必要ならその格納先のレジスタ番地を即値で指定する
+    // 商のみ必要なら即値を省略し，余りも必要ならその格納先のレジスタ番号を即値で指定する
     {"div"  , {1, 0x08, {field_t::RS1, field_t::RS2, field_t::RD, field_t::IMM},
                {{arg_t::REGISTER, arg_t::REGISTER, arg_t::REGISTER, arg_t::ZERO                },
                 {arg_t::REGISTER, arg_t::REGISTER, arg_t::REGISTER, arg_t::RAW_DATA            }}}},
