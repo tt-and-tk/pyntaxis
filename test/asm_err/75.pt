@@ -1,0 +1,9 @@
+; expect: asm syntax error: invalid local label name '.あ'
+; 局所ラベルの名前に英字以外の文字(非ASCII文字)を含む → エラーになるべき
+; 局所ラベルの'.'より後ろは，英字・数字・'_'だけから成る
+
+.global main
+
+main:
+.あ:
+    ret

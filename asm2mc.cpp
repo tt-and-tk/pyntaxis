@@ -82,6 +82,7 @@ static bool is_number_notation(const std::string &word);                 // 数�
 static bool is_negative_notation(const std::string &word);               // 負の数値表記('-'+10進)として妥当か
 static bool is_register_notation(const std::string &word);               // レジスタ表記('r'+数値表記)として妥当か
 static bool is_name_notation(const std::string &word);                   // 名前を書いたとみなす綴りか
+static bool is_local_label_notation(const std::string &word);            // 局所ラベルの綴り('.'+英字か'_'で始まる英数字と'_')として妥当か
 static void throw_if_tab(const std::string &line);                       // タブ文字があればエラーにする
 static void resolve_refs(                                                // 関数・局所ラベルの参照をPC/相対オフセットに解決する
     std::vector<instruction_t> &instructions,
@@ -437,6 +438,7 @@ void assemble_body(
 
     for (std::size_t index = body_begin; index < lines.size(); index++) {
         const std::string &line = lines[index];     // アセンブリファイルの一文
+
         // コメントを除いた部分(コメント内のコロンをラベルと誤認しないため)
         const std::string code = strip_comment(line);
 
@@ -452,22 +454,31 @@ void assemble_body(
             if (code[0] == ' ' || code[0] == '\t') {
                 throw "asm syntax error: label must start at the beginning of the line '" + line + "'";
             }
+
             std::string label_name = code.substr(0, colon_index);
 
             // 局所ラベル(先頭が '.')なら，関数ラベルとは別の表に位置と定義した関数を記録する
             // 命令は生成せず，.global 照合・main先頭チェック・ret追跡の対象外
             if (!label_name.empty() && label_name[0] == '.') {
+                // 局所ラベルの綴りに合わない文字を含む
+                if (!is_local_label_notation(label_name)) {
+                    throw "asm syntax error: invalid local label name '" + label_name + "'";
+                }
+
                 // main関数の宣言前にある(どの関数にも属さず，参照できない)
                 if (current_function.empty()) {
                     throw "asm syntax error: local label before main function '" + label_name + "'";
                 }
+
                 // すでに定義済みなら(ラベルはプログラム全体で一意)
                 if (local_labels.find(label_name) != local_labels.end()) {
                     throw "asm syntax error: label overlapping definition '" + label_name + "'";
                 }
+
                 // ラベル位置(直後の命令のindex)と定義した関数を記録する
                 // 所属をindexで判定しないのは，関数末尾のラベルのindexが次の関数の先頭と一致するため
                 local_labels[label_name] = {instructions.size(), current_function};
+
                 continue;
             }
 
@@ -478,14 +489,17 @@ void assemble_body(
             if (functions.find(function_name) == functions.end()) {
                 throw "asm syntax error: not defined function '" + function_name + "'";
             }
+
             // すでにセット済みなら
             if (functions[function_name] != std::string::npos) {
                 throw "asm syntax error: function overlapping definition '" + function_name + "'";
             }
+
             // 最初に宣言された関数がmainではない
             if (instructions.empty() && function_name != "main") {
                 throw "asm syntax error: first function is not main '" + function_name + "'";
             }
+
             // 直前の関数が ret を1つも持たないならエラー
             if (!current_function.empty() && !current_has_ret) {
                 throw "asm syntax error: function without ret '" + current_function + "'";
@@ -495,6 +509,7 @@ void assemble_body(
             functions[function_name] = instructions.size();
             current_function = function_name;
             current_has_ret = false;
+
             continue;
         }
 
@@ -762,9 +777,9 @@ bool matches_form(
                 if (!is_register_notation(arg)) return false;
                 break;
 
-            // 局所ラベルは先頭が'.'
+            // 局所ラベルは局所ラベルの綴りのみ
             case arg_t::LABEL:
-                if (arg.empty() || arg[0] != '.') return false;
+                if (!is_local_label_notation(arg)) return false;
                 break;
 
             // 即値は数値表記か，先頭PCに解決される関数名
@@ -844,6 +859,27 @@ bool is_name_notation(const std::string &word) {
         && !is_number_notation(word) && !is_register_notation(word);
 }
 
+// 局所ラベルの綴りとして妥当かを返す('.'に続けて，英字か'_'で始まり英数字と'_'だけから成る形)
+bool is_local_label_notation(const std::string &word) {
+    // '.'で始まり，その後ろに1文字以上あるか
+    if (word.length() < 2 || word[0] != '.') return false;
+
+    // '.'より後ろの各文字が使える文字か
+    // 英字・数字は文字コードの範囲で判定する(isalpha等はロケールによって非ASCII文字も英字とみなしうるため)
+    for (std::size_t index = 1; index < word.length(); index++) {
+        const char c = word[index];     // 調べる文字
+        // 英字・'_'か
+        const bool is_letter = ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || c == '_';
+        // 数字か
+        const bool is_digit = '0' <= c && c <= '9';
+
+        // 先頭は英字・'_'，以降は英字・'_'・数字
+        if (!(is_letter || (index > 1 && is_digit))) return false;
+    }
+
+    return true;
+}
+
 // 引数タイプごとのビット数を返す
 // 数値表記を書ける引数のみが対象(関数名・局所ラベルは表を引いて解決するため数値の桁数を持たない)
 std::string get_bit_length_of_command(const arg_t arg_type) {
@@ -874,8 +910,8 @@ operand_t convert_arg(
     // 引数が局所ラベルなら (jmp/F系の飛び先)
     // 飛び先は局所ラベルのみ．ここでは参照として返し，resolve_refsで実値に解決する
     if (arg_type == arg_t::LABEL) {
-        // ラベルは先頭が '.'
-        if (converted_arg.empty() || converted_arg[0] != '.') {
+        // 局所ラベルの綴りでない
+        if (!is_local_label_notation(converted_arg)) {
             throw "asm syntax error: jump target must be a local label '" + arg + "'";
         }
 

@@ -1,0 +1,13 @@
+; 局所ラベルの'.'より後ろに，英字(大文字・小文字)・数字・'_'を使えることを確認する
+; 先頭は英字か'_'で書ける
+
+.global main
+
+main:
+    jmp .aZ9                ; index 0: .aZ9(2)へ飛ぶ
+._x:
+    jmp ._x                 ; index 1: ._x(1)へ飛ぶ(自分自身)
+.aZ9:
+    eq  r0 r0 .loop_end     ; index 2: .loop_end(3) - 2 = 1
+.loop_end:
+    ret                     ; index 3
