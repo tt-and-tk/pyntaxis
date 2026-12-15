@@ -460,7 +460,7 @@ void assemble_body(
             // 局所ラベル(先頭が '.')なら，関数ラベルとは別の表に位置と定義した関数を記録する
             // 命令は生成せず，.global 照合・main先頭チェック・ret追跡の対象外
             if (!label_name.empty() && label_name[0] == '.') {
-                // 局所ラベルの綴りに合わない文字を含む
+                // 局所ラベルの綴り('.'に続けて，英字か'_'で始まり英数字と'_'だけから成る形)に合わない
                 if (!is_local_label_notation(label_name)) {
                     throw "asm syntax error: invalid local label name '" + label_name + "'";
                 }
@@ -777,7 +777,7 @@ bool matches_form(
                 if (!is_register_notation(arg)) return false;
                 break;
 
-            // 局所ラベルは局所ラベルの綴りのみ
+            // 局所ラベルは'.'に続けて，英字か'_'で始まり英数字と'_'だけから成る形のみ
             case arg_t::LABEL:
                 if (!is_local_label_notation(arg)) return false;
                 break;
@@ -868,8 +868,10 @@ bool is_local_label_notation(const std::string &word) {
     // 英字・数字は文字コードの範囲で判定する(isalpha等はロケールによって非ASCII文字も英字とみなしうるため)
     for (std::size_t index = 1; index < word.length(); index++) {
         const char c = word[index];     // 調べる文字
+
         // 英字・'_'か
         const bool is_letter = ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || c == '_';
+
         // 数字か
         const bool is_digit = '0' <= c && c <= '9';
 
