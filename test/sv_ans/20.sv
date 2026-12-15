@@ -8,13 +8,14 @@ module rom_sv(
     );
     import machine_p::*;
 
-    localparam integer ROM_SIZE = 4;
+    localparam integer ROM_SIZE = 5;
 
     (* rom_style = "block" *) machine_t machines[0:ROM_SIZE - 1] = {
         jmp(0, 33'h1_0000_0000 + 2),
         jmp(0, 33'h1_0000_0000 + 1),
         eq(0, 0, 33'h1_0000_0000 + 1),
-        jmp(0, 33'h1_0000_0000 + 3)
+        ne(0, 0, 33'h1_0000_0000 + 1),
+        jmp(0, 33'h1_0000_0000 + 4)
     };
 
     always_ff @(posedge clk) begin
