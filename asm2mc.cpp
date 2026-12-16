@@ -82,7 +82,7 @@ static bool is_number_notation(const std::string &word);                 // 数�
 static bool is_negative_notation(const std::string &word);               // 負の数値表記('-'+10進)として妥当か
 static bool is_register_notation(const std::string &word);               // レジスタ表記('r'+数値表記)として妥当か
 static bool is_name_notation(const std::string &word);                   // 名前を書いたとみなす綴りか
-static bool is_local_label_notation(const std::string &word);            // 局所ラベルの綴り('.'+英字か'_'で始まる英数字と'_')として妥当か
+static bool is_local_label_notation(const std::string &word);            // 局所ラベルの綴りとして妥当か
 static void throw_if_tab(const std::string &line);                       // タブ文字があればエラーにする
 static void resolve_refs(                                                // 関数・局所ラベルの参照をPC/相対オフセットに解決する
     std::vector<instruction_t> &instructions,
@@ -460,7 +460,7 @@ void assemble_body(
             // 局所ラベル(先頭が '.')なら，関数ラベルとは別の表に位置と定義した関数を記録する
             // 命令は生成せず，.global 照合・main先頭チェック・ret追跡の対象外
             if (!label_name.empty() && label_name[0] == '.') {
-                // 局所ラベルの綴り('.'に続けて，英字か'_'で始まり英数字と'_'だけから成る形)に合わない
+                // 局所ラベルの綴りに合わない
                 if (!is_local_label_notation(label_name)) {
                     throw "asm syntax error: invalid local label name '" + label_name + "'";
                 }
@@ -777,7 +777,7 @@ bool matches_form(
                 if (!is_register_notation(arg)) return false;
                 break;
 
-            // 局所ラベルは'.'に続けて，英字か'_'で始まり英数字と'_'だけから成る形のみ
+            // 局所ラベルは局所ラベルの綴りに合うもののみ
             case arg_t::LABEL:
                 if (!is_local_label_notation(arg)) return false;
                 break;
@@ -859,7 +859,7 @@ bool is_name_notation(const std::string &word) {
         && !is_number_notation(word) && !is_register_notation(word);
 }
 
-// 局所ラベルの綴りとして妥当かを返す('.'に続けて，英字か'_'で始まり英数字と'_'だけから成る形)
+// 局所ラベルの綴りとして妥当かを返す
 bool is_local_label_notation(const std::string &word) {
     // '.'で始まり，その後ろに1文字以上あるか
     if (word.length() < 2 || word[0] != '.') return false;
