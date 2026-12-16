@@ -777,7 +777,7 @@ bool matches_form(
                 if (!is_register_notation(arg)) return false;
                 break;
 
-            // 局所ラベルは局所ラベルの綴りに合うもののみ
+            // 局所ラベルは，局所ラベルの定義の行と同じ綴りの規則に合うもののみ
             case arg_t::LABEL:
                 if (!is_local_label_notation(arg)) return false;
                 break;
@@ -912,7 +912,7 @@ operand_t convert_arg(
     // 引数が局所ラベルなら (jmp/F系の飛び先)
     // 飛び先は局所ラベルのみ．ここでは参照として返し，resolve_refsで実値に解決する
     if (arg_type == arg_t::LABEL) {
-        // 局所ラベルの綴りでない
+        // 局所ラベルの綴りに合わない
         if (!is_local_label_notation(converted_arg)) {
             throw "asm syntax error: jump target must be a local label '" + arg + "'";
         }
