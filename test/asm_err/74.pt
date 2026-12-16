@@ -1,0 +1,9 @@
+; expect: asm syntax error: invalid local label name '.a '
+; 局所ラベルの名前と':'の間に空白を書いた → エラーになるべき
+; 空白も名前の一部として読むため，空白を含む名前になる
+
+.global main
+
+main:
+.a :
+    ret

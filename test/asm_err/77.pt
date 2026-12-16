@@ -1,0 +1,9 @@
+; expect: asm syntax error: jump target must be a local label '.0a'
+; 分岐系の命令(eqなど)の飛び先に，'.'の直後が数字の局所ラベルを書いた → エラーになるべき
+; 局所ラベルの'.'より後ろは，英字か'_'で始まる．分岐系の命令の飛び先の参照も，この規則に従う
+
+.global main
+
+main:
+    eq r0 r0 .0a
+    ret

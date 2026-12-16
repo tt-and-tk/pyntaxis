@@ -1,0 +1,9 @@
+; expect: asm syntax error: jump target must be a local label '.a-b'
+; 飛び先に記号を含む局所ラベルを書いた → エラーになるべき
+; 局所ラベルの'.'より後ろは，英字・数字・'_'だけから成る．参照も定義と同じ綴りの規則に従う
+
+.global main
+
+main:
+    jmp .a-b
+    ret

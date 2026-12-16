@@ -1,0 +1,9 @@
+; expect: asm syntax error: invalid local label name '.0a'
+; 局所ラベルの名前が'.'の直後に数字で始まる → エラーになるべき
+; 局所ラベルの'.'より後ろは，英字か'_'で始まる
+
+.global main
+
+main:
+.0a:
+    ret
